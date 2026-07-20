@@ -325,6 +325,45 @@ def zoom_sheet(path, outdir, a, b, every, max_width, cols):
     return out
 
 
+def inspect_frame(path, outdir, t, width, step=0.1):
+    """One large still with a normalized coordinate grid, for reading layout.
+
+    Component positions should be quoted as fractions of frame width and height
+    so they survive a change of resolution or aspect ratio.
+    """
+    out_dir = outdir / "frames" / "inspect"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw = out_dir / f"t{t:07.3f}.jpg".replace(".", "_", 1)
+    r = run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", str(path),
+             "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "2", str(raw)])
+    if r.returncode != 0 or not raw.exists():
+        die(f"could not extract a frame at {t}s")
+
+    img = Image.open(raw).convert("RGB")
+    pad = 34
+    canvas = Image.new("RGB", (img.width + pad, img.height + pad), (24, 24, 28))
+    canvas.paste(img, (pad, 0))
+    d = ImageDraw.Draw(canvas, "RGBA")
+    font = load_font(13)
+
+    n = int(round(1 / step))
+    for i in range(n + 1):
+        f = i * step
+        x = pad + img.width * f
+        y = img.height * f
+        heavy = abs(f - 0.5) < 1e-6
+        color = (255, 90, 90, 190) if heavy else (110, 200, 255, 90)
+        d.line([(x, 0), (x, img.height)], fill=color)
+        d.line([(pad, y), (canvas.width, y)], fill=color)
+        if i < n:
+            d.text((x + 3, img.height + 4), f"{f:.1f}", fill=(200, 200, 210), font=font)
+            d.text((4, y + 3), f"{f:.1f}", fill=(200, 200, 210), font=font)
+
+    out = out_dir / f"grid_t{t:07.3f}.jpg".replace(".", "_", 1)
+    canvas.save(out, quality=92)
+    return out
+
+
 # ----------------------------------------------------------- audio analysis
 
 def analyze_audio(path, outdir, duration, hop_ms=50):
@@ -408,6 +447,11 @@ def main():
                          "e.g. --zoom 8.2:10.1")
     ap.add_argument("--zoom-every", type=float, default=0.2,
                     help="seconds between frames in zoom mode (default 0.2)")
+    ap.add_argument("--inspect", type=float, metavar="T",
+                    help="one large still at time T with a normalized coordinate "
+                         "grid, for reading component layout, then exit")
+    ap.add_argument("--grid-step", type=float, default=0.1,
+                    help="grid spacing as a fraction of the frame (default 0.1)")
     args = ap.parse_args()
 
     for tool in ("ffmpeg", "ffprobe"):
@@ -424,6 +468,13 @@ def main():
     meta = probe(src)
     print(f"[1/5] {meta['width']}x{meta['height']} @ {meta['fps']}fps, "
           f"{meta['duration']:.1f}s", file=sys.stderr)
+
+    if args.inspect is not None:
+        if not 0 <= args.inspect <= meta["duration"]:
+            die(f"--inspect must fall inside 0..{meta['duration']:.2f}s")
+        print(inspect_frame(src, outdir, args.inspect, max(args.frame_width, 1280),
+                            args.grid_step))
+        return
 
     if args.zoom:
         try:

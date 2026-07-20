@@ -55,6 +55,13 @@ for transitions:
 python3 teardown.py ad.mp4 --zoom 8.2:10.1 --zoom-every 0.15
 ```
 
+Put a coordinate grid on a frame to read component layout, so element boxes can
+be quoted as fractions of the frame instead of estimated:
+
+```bash
+python3 teardown.py ad.mp4 --inspect 20.6
+```
+
 ## Beats, not shots
 
 Shot detection alone fails on motion graphics. These pieces hold one camera for
@@ -84,6 +91,8 @@ Beats are ided `S04b2`, meaning scene 4, beat 2. A single-beat scene is `S04`.
 | `--frame-width` | 960 | still width in pixels |
 | `--sheet-cols/rows` | 4 / 3 | contact sheet grid |
 | `--zoom START:END` | | dense strip over one range, then exit |
+| `--inspect T` | | one large still at T with a coordinate grid, then exit |
+| `--grid-step` | 0.1 | grid spacing as a fraction of the frame |
 | `--no-beats` | | hard cuts only, no subdivision |
 | `--no-audio` | | skip audio analysis |
 

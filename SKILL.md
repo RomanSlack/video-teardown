@@ -55,6 +55,13 @@ scene 4, beat 2. A scene with a single beat is just `S04`.
 6. If the video has voiceover, transcribe `audio.wav` and align the lines to
    beats. Copy that appears on screen is usually not the same as copy that is
    spoken, and both matter.
+7. To read layout precisely, put a coordinate grid on a representative frame:
+   ```bash
+   python3 <skill-dir>/teardown.py video.mp4 --inspect 20.6
+   ```
+   That writes one large still overlaid with a normalized grid every 10% of the
+   frame, so component boxes can be quoted as fractions instead of guessed. Do
+   this once per distinct scene type, not once per beat.
 
 Tuning, if the defaults misread the video: `--sensitivity` lower finds more hard
 cuts, `--beat-sensitivity` lower finds more beats inside a scene, `--max-beat`
@@ -75,6 +82,21 @@ problem, agitation, reveal, proof, capability tour, close.
 **Beat table** - one row per beat: id, time range, duration, what is on screen,
 the exact on-screen copy verbatim, the motion, and the transition into the next
 beat. Verbatim copy matters. Paraphrase makes the template useless.
+
+**Scene archetypes and components** - the section that makes the teardown
+buildable rather than merely descriptive. A 46 second film is usually 8 to 10
+reusable scene types, not 24 unique frames, so identify the types first and then
+document each one once, listing which beats use it.
+
+For each archetype, give a table of its elements: role, box as `x0 y0 x1 y1` in
+fractions of frame width and height, style, and motion. Use `--inspect` to read
+the boxes off a grid rather than estimating them. Include stacking order wherever
+elements overlap. Record type as a ratio too: cap height as a fraction of frame
+height, and line width as a fraction of frame width, since both must survive a
+change of resolution or aspect ratio.
+
+Bias detail toward the beats doing the persuasive work. The demo beat deserves
+every element listed. A full bleed statement card needs three rows.
 
 **Motion and transition vocabulary** - the recurring moves, each described
 precisely enough to rebuild: what property animates, over roughly how long, with
@@ -105,10 +127,20 @@ frames, and motion described semantically.
     "CATEGORY": "the product category",
     "PAIN_STAT": "a credible number that frames the problem"
   },
+  "component_library": {
+    "statement_card": {
+      "used_by": ["b01", "b02", "b12"],
+      "elements": [
+        {"role": "headline", "center": [0.5, 0.5], "width_hero": [0.80, 0.92],
+         "cap_height_hero": 0.09, "style": "geometric sans, medium, white",
+         "motion": "resolves from noise, 0.5s"}
+      ]
+    }
+  },
   "beats": [
     {
       "id": "S00b0", "start": 0.0, "duration": 1.4,
-      "role": "cold open",
+      "role": "cold open", "archetype": "statement_card",
       "copy": "{PAIN_STAT} of {CATEGORY} ever become a reality",
       "visual": "full bleed dark field, dot-matrix headline, centered",
       "motion": "characters resolve from noise, ~0.6s, ease out",
